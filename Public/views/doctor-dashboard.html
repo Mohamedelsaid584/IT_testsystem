@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة تحكم الدكتور</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Tahoma', sans-serif;
+            background: #f0f2f5;
+        }
+        .navbar {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .logout-btn {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            padding: 8px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 20px auto;
+            padding: 0 20px;
+        }
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #11998e;
+        }
+        select, input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        button {
+            background: #11998e;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        .filter-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        th, td {
+            padding: 12px;
+            border: 1px solid #ddd;
+            text-align: right;
+        }
+        th {
+            background: #11998e;
+            color: white;
+        }
+        .grade-input, .absence-input {
+            width: 80px;
+            padding: 5px;
+        }
+        .save-btn {
+            background: #11998e;
+            padding: 5px 15px;
+        }
+        .message {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 15px 25px;
+            border-radius: 10px;
+            display: none;
+            z-index: 1000;
+        }
+        .message.success {
+            background: #28a745;
+            color: white;
+        }
+        .message.error {
+            background: #dc3545;
+            color: white;
+        }
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #eee;
+        }
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            background: none;
+            border: none;
+        }
+        .tab.active {
+            background: #11998e;
+            color: white;
+            border-radius: 8px;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <div class="logo">🏥 نظام إدارة الجامعة - الدكتور</div>
+        <div>
+            <span id="userName"></span>
+            <button class="logout-btn" onclick="logout()">تسجيل خروج</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="card">
+            <h3>📚 المواد التي تدرسها</h3>
+            <select id="courseSelect">
+                <option value="">اختر المادة...</option>
+            </select>
+        </div>
+
+        <div class="card">
+            <div class="tabs">
+                <button class="tab active" onclick="switchTab('search')">🔍 بحث عن طلاب</button>
+                <button class="tab" onclick="switchTab('grades')">📊 إضافة درجات</button>
+                <button class="tab" onclick="switchTab('absence')">✅ إدارة الغياب</button>
+            </div>
+
+            <!-- تبويب البحث -->
+            <div id="searchTab" class="tab-content active">
+                <h3>🔍 البحث عن طلاب</h3>
+                <div class="filter-row">
+                    <div class="form-group">
+                        <label>القسم:</label>
+                        <select id="departmentFilter">
+                            <option value="">جميع الأقسام</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>السنة الدراسية:</label>
+                        <select id="levelFilter">
+                            <option value="">جميع السنوات</option>
+                            <option value="1">السنة الأولى</option>
+                            <option value="2">السنة الثانية</option>
+                            <option value="3">السنة الثالثة</option>
+                            <option value="4">السنة الرابعة</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>الترم:</label>
+                        <select id="semesterFilter">
+                            <option value="">جميع الترمات</option>
+                            <option value="الفصل الأول 2024">الفصل الأول 2024</option>
+                            <option value="الفصل الثاني 2024">الفصل الثاني 2024</option>
+                        </select>
+                    </div>
+                </div>
+                <button onclick="searchStudents()">🔍 بحث</button>
+                <div id="studentsList"></div>
+            </div>
+
+            <!-- تبويب إضافة الدرجات -->
+            <div id="gradesTab" class="tab-content">
+                <h3>📊 إضافة درجات للطلاب</h3>
+                <div class="filter-row">
+                    <div class="form-group">
+                        <label>نوع التقييم:</label>
+                        <select id="gradeType">
+                            <option value="Quiz">Quiz</option>
+                            <option value="Midterm">Midterm</option>
+                            <option value="Assignment">Assignment</option>
+                            <option value="Final">Final</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="gradesStudentsList"></div>
+            </div>
+
+            <!-- تبويب إدارة الغياب -->
+            <div id="absenceTab" class="tab-content">
+                <h3>✅ إدارة الغياب (محاضرات / سكاشن)</h3>
+                <div id="absenceStudentsList"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="message" class="message"></div>
+
+    <script>
+        const API_BASE = 'http://localhost:5000/api';
+        let currentCourseId = null;
+        let currentStudents = [];
+
+        function logout() {
+            localStorage.clear();
+            window.location.href = '/login.html';
+        }
+
+        function showMessage(text, type = 'success') {
+            const msg = document.getElementById('message');
+            msg.textContent = text;
+            msg.className = `message ${type}`;
+            msg.style.display = 'block';
+            setTimeout(() => {
+                msg.style.display = 'none';
+            }, 3000);
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            
+            if (tabName === 'search') {
+                document.querySelector('.tab:first-child').classList.add('active');
+                document.getElementById('searchTab').classList.add('active');
+            } else if (tabName === 'grades') {
+                document.querySelector('.tab:nth-child(2)').classList.add('active');
+                document.getElementById('gradesTab').classList.add('active');
+                loadGradesList();
+            } else if (tabName === 'absence') {
+                document.querySelector('.tab:nth-child(3)').classList.add('active');
+                document.getElementById('absenceTab').classList.add('active');
+                loadAbsenceList();
+            }
+        }
+
+        // تحميل المواد التي يدرسها الدكتور
+        async function loadCourses() {
+            const user = JSON.parse(localStorage.getItem('user'));
+            if (!user) {
+                logout();
+                return;
+            }
+            
+            document.getElementById('userName').innerHTML = `د. ${user.name}`;
+            
+            try {
+                const response = await fetch(`${API_BASE}/doctor/${user._id}/courses`);
+                const data = await response.json();
+                
+                if (data.success && data.courses) {
+                    const select = document.getElementById('courseSelect');
+                    select.innerHTML = '<option value="">اختر المادة...</option>' + 
+                        data.courses.map(c => `<option value="${c._id}">${c.title} (${c.code})</option>`).join('');
+                    
+                    select.addEventListener('change', () => {
+                        currentCourseId = select.value;
+                        if (currentCourseId) {
+                            loadDepartments();
+                        }
+                    });
+                }
+            } catch (error) {
+                showMessage('خطأ في تحميل المواد', 'error');
+            }
+        }
+
+        // تحميل الأقسام للقائمة المنسدلة
+        async function loadDepartments() {
+            try {
+                const response = await fetch(`${API_BASE}/doctor/departments`);
+                const data = await response.json();
+                if (data.success) {
+                    const select = document.getElementById('departmentFilter');
+                    data.departments.forEach(dept => {
+                        select.innerHTML += `<option value="${dept}">${dept}</option>`;
+                    });
+                }
+            } catch (error) {}
+        }
+
+        // البحث عن الطلاب
+        async function searchStudents() {
+            if (!currentCourseId) {
+                showMessage('الرجاء اختيار مادة أولاً', 'error');
+                return;
+            }
+            
+            const department = document.getElementById('departmentFilter').value;
+            const level = document.getElementById('levelFilter').value;
+            const semester = document.getElementById('semesterFilter').value;
+            
+            if (!department) {
+                showMessage('الرجاء اختيار القسم', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE}/doctor/search-students`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ department, level: parseInt(level), semester, courseId: currentCourseId })
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    currentStudents = data.students;
+                    displayStudentsList(currentStudents);
+                } else {
+                    showMessage(data.message, 'error');
+                }
+            } catch (error) {
+                showMessage('خطأ في البحث', 'error');
+            }
+        }
+
+        function displayStudentsList(students) {
+            if (!students || students.length === 0) {
+                document.getElementById('studentsList').innerHTML = '<p>لا يوجد طلاب في هذه المادة</p>';
+                return;
+            }
+            
+            let html = `
+                <h4 style="margin-top:20px;">📋 قائمة الطلاب (${students.length})</h4>
+                <table>
+                    <thead>
+                        <tr><th>الاسم</th><th>الكود الجامعي</th><th>القسم</th><th>السنة</th></tr>
+                    </thead>
+                    <tbody>
+            `;
+            
+            students.forEach(s => {
+                html += `
+                    <tr>
+                        <td>${s.name}</td>
+                        <td>${s.universityId}</td>
+                        <td>${s.department || '-'}</td>
+                        <td>${s.level || '-'}</td>
+                    </tr>
+                `;
+            });
+            
+            html += `</tbody></table>`;
+            document.getElementById('studentsList').innerHTML = html;
+        }
+
+        // تحميل قائمة الدرجات للتعديل
+        async function loadGradesList() {
+            if (!currentCourseId || !currentStudents.length) {
+                document.getElementById('gradesStudentsList').innerHTML = '<p>الرجاء البحث عن طلاب أولاً</p>';
+                return;
+            }
+            
+            let html = `
+                <h4>📊 إضافة درجات للطلاب</h4>
+                <table>
+                    <thead>
+                        <tr><th>الاسم</th><th>الكود الجامعي</th><th>نوع التقييم</th><th>الدرجة</th><th></th></tr>
+                    </thead>
+                    <tbody>
+            `;
+            
+            currentStudents.forEach(s => {
+                html += `
+                    <tr>
+                        <td>${s.name}</td>
+                        <td>${s.universityId}</td>
+                        <td><input type="text" id="gradeType-${s._id}" placeholder="مثال: Quiz" style="width:100px;"></td>
+                        <td><input type="number" id="gradeValue-${s._id}" placeholder="الدرجة" style="width:80px;"></td>
+                        <td><button onclick="addGrade('${s._id}')" class="save-btn">حفظ</button></td>
+                    </tr>
+                `;
+            });
+            
+            html += `</tbody></table>`;
+            document.getElementById('gradesStudentsList').innerHTML = html;
+        }
+
+        async function addGrade(studentId) {
+            const type = document.getElementById(`gradeType-${studentId}`).value;
+            const grade = document.getElementById(`gradeValue-${studentId}`).value;
+            
+            if (!type || !grade) {
+                showMessage('الرجاء إدخال نوع التقييم والدرجة', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE}/doctor/add-grade`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        studentId,
+                        courseId: currentCourseId,
+                        type,
+                        grade: parseFloat(grade)
+                    })
+                });
+                const data = await response.json();
+                if (data.success) {
+                    showMessage('تم حفظ الدرجة بنجاح');
+                    document.getElementById(`gradeType-${studentId}`).value = '';
+                    document.getElementById(`gradeValue-${studentId}`).value = '';
+                } else {
+                    showMessage(data.message, 'error');
+                }
+            } catch (error) {
+                showMessage('خطأ', 'error');
+            }
+        }
+
+        // تحميل قائمة الغياب
+        async function loadAbsenceList() {
+            if (!currentCourseId || !currentStudents.length) {
+                document.getElementById('absenceStudentsList').innerHTML = '<p>الرجاء البحث عن طلاب أولاً</p>';
+                return;
+            }
+            
+            let html = `
+                <h4>✅ إدارة الغياب (محاضرات / سكاشن)</h4>
+                <table>
+                    <thead>
+                        <tr><th>الاسم</th><th>الكود الجامعي</th><th>غياب المحاضرات</th><th>غياب السكاشن</th><th></th></tr>
+                    </thead>
+                    <tbody>
+            `;
+            
+            currentStudents.forEach(s => {
+                const absence = s.absence || { lectureAbsences: 0, sectionAbsences: 0 };
+                html += `
+                    <tr>
+                        <td>${s.name}</td>
+                        <td>${s.universityId}</td>
+                        <td><input type="number" id="lectureAbsence-${s._id}" value="${absence.lectureAbsences}" style="width:70px;"></td>
+                        <td><input type="number" id="sectionAbsence-${s._id}" value="${absence.sectionAbsences}" style="width:70px;"></td>
+                        <td><button onclick="addAbsence('${s._id}')" class="save-btn">حفظ</button></td>
+                    </tr>
+                `;
+            });
+            
+            html += `</tbody></table>`;
+            document.getElementById('absenceStudentsList').innerHTML = html;
+        }
+
+        async function addAbsence(studentId) {
+            const lectureAbsences = parseInt(document.getElementById(`lectureAbsence-${studentId}`).value) || 0;
+            const sectionAbsences = parseInt(document.getElementById(`sectionAbsence-${studentId}`).value) || 0;
+            
+            try {
+                const response = await fetch(`${API_BASE}/doctor/add-absence`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        studentId,
+                        courseId: currentCourseId,
+                        lectureAbsences,
+                        sectionAbsences
+                    })
+                });
+                const data = await response.json();
+                if (data.success) {
+                    showMessage('تم تحديث الغياب بنجاح');
+                } else {
+                    showMessage(data.message, 'error');
+                }
+            } catch (error) {
+                showMessage('خطأ', 'error');
+            }
+        }
+
+        loadCourses();
+    </script>
+</body>
+</html>
